@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  voice-assistant:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    container_name: indic-voice
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./models:/models
+      - ./shared:/app/shared
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        limits:
+          memory: 3G # Mirror the Pi 4 memory constraint

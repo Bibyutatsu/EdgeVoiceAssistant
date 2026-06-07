@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# EdgeVoiceAssistant custom ignores
+/models/
+/shared/
+/shared-pi5/
+

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🇮🇳 Indic Voice Assistant | Offline Edge AI</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #1e1b4b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-hover: rgba(255, 255, 255, 0.08);
+            --accent-primary: #6366f1; /* Indigo */
+            --accent-secondary: #a855f7; /* Purple */
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --accent-glow-red: rgba(239, 68, 68, 0.3);
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --text-highlight: #e2e8f0;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            padding: 2rem 1rem;
+        }
+
+        /* Background Glows */
+        .glow-sphere {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, rgba(99, 102, 241, 0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(40px);
+        }
+        .glow-1 { top: 10%; left: 10%; }
+        .glow-2 { bottom: 10%; right: 10%; background: radial-gradient(circle, rgba(168, 85, 247, 0.2) 0%, rgba(168, 85, 247, 0) 70%); }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            z-index: 10;
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: all 0.3s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+        }
+
+        .logo-section h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-section p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Health Status Hub */
+        .status-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            box-shadow: 0 0 8px var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.ok {
+            color: var(--text-highlight);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+        .status-badge.ok .status-dot {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-badge.loading {
+            color: var(--text-highlight);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+        .status-badge.loading .status-dot {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        .status-badge.failed {
+            color: var(--text-highlight);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+        .status-badge.failed .status-dot {
+            background: var(--error);
+            box-shadow: 0 0 8px var(--error);
+        }
+
+        /* Language Toggle */
+        .lang-toggle-container {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 0.5rem;
+        }
+
+        .lang-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 12px 28px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lang-btn:hover {
+            background: var(--glass-hover);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            border-color: var(--accent-primary);
+            color: var(--text-main);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+
+        .lang-flag {
+            font-size: 1.1rem;
+        }
+
+        /* Main Workspace: Chat & Controls */
+        .main-card {
+            display: flex;
+            flex-direction: column;
+            height: 480px;
+            gap: 1rem;
+        }
+
+        .chat-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 8px;
+        }
+
+        /* Custom Scrollbar */
+        .chat-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .chat-area::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .welcome-msg {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            gap: 10px;
+        }
+
+        .welcome-icon {
+            font-size: 3rem;
+            margin-bottom: 5px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Chat Bubbles */
+        .msg-bubble {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            position: relative;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        .msg-user {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            color: var(--text-highlight);
+        }
+
+        .msg-assistant {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: var(--text-main);
+        }
+
+        .msg-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 6px;
+        }
+
+        .play-voice-btn {
+            background: none;
+            border: none;
+            color: var(--accent-primary);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .play-voice-btn:hover {
+            color: var(--accent-secondary);
+        }
+
+        /* Controls Section */
+        .controls-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 1.5rem;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            height: 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .status-text.active {
+            color: var(--accent-secondary);
+            font-weight: 600;
+        }
+
+        /* Mic Button & Waveform */
+        .mic-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .record-btn {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 25px var(--accent-glow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5;
+        }
+
+        .record-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px var(--accent-glow);
+        }
+
+        .record-btn:active {
+            transform: scale(0.95);
+        }
+
+        .record-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: #ffffff;
+            transition: all 0.3s ease;
+        }
+
+        .record-btn.recording {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            box-shadow: 0 0 35px var(--accent-glow-red);
+            animation: pulse-red 2s infinite;
+        }
+
+        /* Audio Waveform animation */
+        .waveform {
+            display: none;
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1;
+        }
+
+        .record-btn.recording ~ .waveform {
+            display: flex;
+        }
+
+        .wave-bar {
+            width: 4px;
+            height: 20px;
+            background: rgba(239, 68, 68, 0.4);
+            border-radius: 10px;
+            animation: wave 1.2s ease-in-out infinite alternate;
+        }
+
+        .wave-bar:nth-child(1) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.5s; height: 35px; }
+        .wave-bar:nth-child(4) { animation-delay: 0.2s; height: 45px; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; height: 30px; }
+        .wave-bar:nth-child(6) { animation-delay: 0.6s; }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes wave {
+            0% { height: 10px; transform: scaleY(1); }
+            100% { height: 60px; transform: scaleY(1.2); background: rgba(239, 68, 68, 0.8); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-sphere glow-1"></div>
+    <div class="glow-sphere glow-2"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="glass-card">
+            <div class="logo-section">
+                <h1>Indic Voice Assistant</h1>
+                <p>Offline Hindi & Bengali AI Edge Assistant</p>
+            </div>
+            <!-- Health Monitoring -->
+            <div class="status-container">
+                <div class="status-badge" id="badge-api">
+                    <div class="status-dot"></div> API
+                </div>
+                <div class="status-badge" id="badge-llm">
+                    <div class="status-dot"></div> LLM
+                </div>
+                <div class="status-badge" id="badge-stt">
+                    <div class="status-dot"></div> STT
+                </div>
+                <div class="status-badge" id="badge-tts">
+                    <div class="status-dot"></div> TTS
+                </div>
+            </div>
+        </header>
+
+        <!-- Language Switcher -->
+        <div class="lang-toggle-container">
+            <button class="lang-btn active" id="btn-hi" onclick="setLanguage('hi')">
+                <span class="lang-flag">🇮🇳</span> हिन्दी (Hindi)
+            </button>
+            <button class="lang-btn" id="btn-bn" onclick="setLanguage('bn')">
+                <span class="lang-flag">🇧🇩</span> বাংলা (Bengali)
+            </button>
+        </div>
+
+        <!-- Main Interface -->
+        <main class="glass-card main-card">
+            <div class="chat-area" id="chat-area">
+                <div class="welcome-msg" id="welcome-msg">
+                    <div class="welcome-icon">🎙️</div>
+                    <h3>Ready to Listen</h3>
+                    <p>Select your language, click the mic, and speak a query.</p>
+                </div>
+            </div>
+
+            <div class="controls-area">
+                <div class="status-text" id="status-text">Idle</div>
+                <div class="mic-wrapper">
+                    <button class="record-btn" id="record-btn" onclick="toggleRecording()">
+                        <!-- Microphone Icon -->
+                        <svg viewBox="0 0 24 24" id="mic-icon">
+                            <path d="M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 12,2A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14M17.3,11C17.3,14 14.76,16.1 12,16.1C9.24,16.1 6.7,14 6.7,11H5C5,14.41 7.72,17.23 11,17.72V21H13V17.72C16.28,17.23 19,14.41 19,11H17.3Z" />
+                        </svg>
+                        <!-- Stop Square Icon (hidden by default) -->
+                        <svg viewBox="0 0 24 24" id="stop-icon" style="display:none;">
+                            <path d="M18,18H6V6H18V18Z" />
+                        </svg>
+                    </button>
+                    <!-- Waveform background animations -->
+                    <div class="waveform">
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            Fully Offline Prototype | Sarvam 2B + whisper.cpp + Piper/eSpeak
+        </footer>
+    </div>
+
+    <script>
+        let selectedLang = 'hi';
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let healthTimer = null;
+        const voiceCache = {}; // Cache to hold URLs of generated voice responses
+
+        // Check health of backend on load
+        document.addEventListener("DOMContentLoaded", () => {
+            checkHealth();
+            healthTimer = setInterval(checkHealth, 5000);
+        });
+
+        // Set Language
+        function setLanguage(lang) {
+            if (isRecording) return;
+            selectedLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+            
+            // Clear welcome subtitle if chat empty
+            const chatArea = document.getElementById('chat-area');
+            const welcome = document.getElementById('welcome-msg');
+            if (welcome) {
+                welcome.querySelector('p').innerText = lang === 'hi' 
+                    ? 'अपनी भाषा चुनें, माइक पर क्लिक करें और प्रश्न पूछें।'
+                    : 'ভাষা নির্বাচন করুন, মাইকে ক্লিক করুন এবং প্রশ্ন জিজ্ঞাসা করুন।';
+            }
+        }
+
+        // Check Backend Health
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                updateBadge('badge-api', data.api);
+                updateBadge('badge-llm', data.llm);
+                updateBadge('badge-stt', data.stt);
+                updateBadge('badge-tts', data.tts);
+            } catch (error) {
+                updateBadge('badge-api', 'failed');
+                updateBadge('badge-llm', 'failed');
+                updateBadge('badge-stt', 'failed');
+                updateBadge('badge-tts', 'failed');
+            }
+        }
+
+        function updateBadge(id, status) {
+            const badge = document.getElementById(id);
+            badge.classList.remove('ok', 'loading', 'failed');
+            if (status === 'ok') {
+                badge.classList.add('ok');
+            } else if (status === 'loading') {
+                badge.classList.add('loading');
+            } else {
+                badge.classList.add('failed');
+            }
+        }
+
+        // Toggle Audio Recording
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            audioChunks = [];
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                let options = {};
+                if (typeof MediaRecorder.isTypeSupported === 'function') {
+                    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+                        options.mimeType = 'audio/webm;codecs=opus';
+                    } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
+                        options.mimeType = 'audio/ogg;codecs=opus';
+                    }
+                }
+                mediaRecorder = new MediaRecorder(stream, options);
+                
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    processAudio(audioBlob);
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                
+                // UI changes
+                const recordBtn = document.getElementById('record-btn');
+                recordBtn.classList.add('recording');
+                document.getElementById('mic-icon').style.display = 'none';
+                document.getElementById('stop-icon').style.display = 'block';
+                
+                updateStatus(selectedLang === 'hi' ? 'सुन रहा हूँ... बोलना समाप्त करने के लिए रोकें दबाएँ' : 'শুনছি... বলা শেষ করতে লাল বোতাম টিপুন', true);
+            } catch (err) {
+                console.error("Error accessing microphone:", err);
+                alert("Microphone access denied or unsupported. Please check permissions.");
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                // Stop all tracks on the stream to release the mic hardware
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                
+                isRecording = false;
+                
+                // UI changes
+                const recordBtn = document.getElementById('record-btn');
+                recordBtn.classList.remove('recording');
+                document.getElementById('mic-icon').style.display = 'block';
+                document.getElementById('stop-icon').style.display = 'none';
+            }
+        }
+
+        function updateStatus(text, isActive = false) {
+            const statusTxt = document.getElementById('status-text');
+            statusTxt.innerText = text;
+            if (isActive) {
+                statusTxt.classList.add('active');
+            } else {
+                statusTxt.classList.remove('active');
+            }
+        }
+
+        // Send audio to backend and orchestrate pipeline
+        async function processAudio(audioBlob) {
+            // Remove welcome screen on first interaction
+            const welcomeMsg = document.getElementById('welcome-msg');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+
+            const chatArea = document.getElementById('chat-area');
+            const messageId = 'msg-' + Date.now();
+
+            try {
+                // 1. Transcribe (STT)
+                updateStatus(selectedLang === 'hi' ? 'अनुवाद कर रहा हूँ...' : 'অনুবাদ করা হচ্ছে...');
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'record.webm');
+
+                const transcribeResponse = await fetch(`/transcribe?lang=${selectedLang}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!transcribeResponse.ok) {
+                    throw new Error("Transcription failed");
+                }
+
+                const transcribeData = await transcribeResponse.json();
+                const userText = transcribeData.text;
+
+                if (!userText.trim()) {
+                    updateStatus(selectedLang === 'hi' ? 'कोई आवाज़ नहीं सुनी गई' : 'কোনো শব্দ শোনা যায়নি');
+                    setTimeout(() => updateStatus('Idle'), 2000);
+                    return;
+                }
+
+                // Create user voice URL and cache it
+                const userAudioUrl = URL.createObjectURL(audioBlob);
+                const userMessageId = 'user-msg-' + Date.now();
+                voiceCache[userMessageId] = userAudioUrl;
+
+                // Add User message bubble
+                appendMessage('user', userText, userMessageId);
+
+                // 2. Chat with LLM
+                updateStatus(selectedLang === 'hi' ? 'उत्तर सोच रहा हूँ...' : 'উত্তর ভাবছি...');
+                const chatResponse = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: userText, lang: selectedLang })
+                });
+
+                if (!chatResponse.ok) {
+                    throw new Error("LLM completion failed");
+                }
+
+                const chatData = await chatResponse.json();
+                const assistantReply = chatData.response;
+
+                // 3. Synthesize Speech (TTS)
+                updateStatus(selectedLang === 'hi' ? 'आवाज़ तैयार कर रहा हूँ...' : 'ভয়েস জেনারেট হচ্ছে...');
+                const speakResponse = await fetch('/speak', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: assistantReply, lang: selectedLang })
+                });
+
+                if (!speakResponse.ok) {
+                    throw new Error("TTS generation failed");
+                }
+
+                const audioBlobResponse = await speakResponse.blob();
+                const audioUrl = URL.createObjectURL(audioBlobResponse);
+                voiceCache[messageId] = audioUrl;
+
+                // Add Assistant bubble
+                appendMessage('assistant', assistantReply, messageId);
+
+                // Play generated voice output
+                playAudio(messageId);
+                
+                updateStatus('Idle');
+            } catch (err) {
+                console.error(err);
+                updateStatus('Error occurred', false);
+                appendMessage('assistant', selectedLang === 'hi' 
+                    ? 'क्षमा करें, प्रतिक्रिया संसाधित करने में कोई त्रुटि हुई।'
+                    : 'দুঃখিত, প্রতিক্রিয়া প্রক্রিয়া করার সময় একটি ত্রুটি ঘটেছে।'
+                );
+            }
+        }
+
+        function appendMessage(sender, text, messageId = null) {
+            const chatArea = document.getElementById('chat-area');
+            const bubble = document.createElement('div');
+            bubble.className = `msg-bubble msg-${sender}`;
+            bubble.innerText = text;
+
+            const meta = document.createElement('div');
+            meta.className = 'msg-meta';
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.innerText = timestamp;
+            meta.appendChild(timeSpan);
+
+            if (messageId) {
+                const playBtn = document.createElement('button');
+                playBtn.className = 'play-voice-btn';
+                playBtn.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="display:inline-block; vertical-align:middle;">
+                        <path d="M8,5.14V19.14L19,12.14L8,5.14Z"/>
+                    </svg> Play Voice`;
+                playBtn.onclick = () => playAudio(messageId);
+                meta.appendChild(playBtn);
+                bubble.id = messageId;
+            }
+
+            bubble.appendChild(meta);
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function playAudio(messageId) {
+            const url = voiceCache[messageId];
+            if (url) {
+                const audio = new Audio(url);
+                audio.play();
+                updateStatus(selectedLang === 'hi' ? 'बोल रहा हूँ...' : 'কথা বলছে...', true);
+                audio.onended = () => updateStatus('Idle');
+            }
+        }
+    </script>
+</body>
+</html>

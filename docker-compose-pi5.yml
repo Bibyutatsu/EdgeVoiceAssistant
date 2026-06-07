@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  voice-assistant-pi5:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Pass compiler optimization flags specifically for Raspberry Pi 5 Cortex-A76 cores.
+        # This defaults to empty for local amd64 prototyping, but on the Pi 5, run:
+        # $env:CMAKE_EXTRA_FLAGS="-DCMAKE_C_FLAGS=-mcpu=cortex-a76 -DCMAKE_CXX_FLAGS=-mcpu=cortex-a76"
+        - CMAKE_EXTRA_FLAGS=${CMAKE_EXTRA_FLAGS:-}
+    platform: linux/amd64 # For local Windows prototyping. When running natively on Pi 5, this can be omitted.
+    container_name: indic-voice-pi5
+    ports:
+      - "9001:9001"
+    volumes:
+      - ./models:/models
+      - ./shared-pi5:/app/shared
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LLM_MODEL=/models/gemma-2-2b-it-Q4_K_M.gguf
+      - WHISPER_MODEL=/models/ggml-medium.bin
+      - LLAMA_PORT=8081
+      - FASTAPI_PORT=9001
+      - LLM_TYPE=instruct
+      - LLAMA_ARGS="" # Leave empty to allow default memory mapping (faster load & speed)
+    deploy:
+      resources:
+        limits:
+          memory: 7G # Optimized for Pi 5 8GB RAM (retains 1GB for OS)
